@@ -22,16 +22,16 @@
     "chromatic:dry-run": "npx chromatic --dry-run"
   },
   "dependencies": {
-    "@radix-ui/react-tabs": "1.1.21",
+    "@radix-ui/react-tabs": "1.2.4",
     "@supabase/ssr": "0.12.7",
-    "@supabase/supabase-js": "2.119.0",
-    "apexcharts": "8.5.0",
+    "@supabase/supabase-js": "2.120.0",
+    "apexcharts": "8.10.0",
     "clsx": "2.1.1",
-    "lucide-react": "1.47.0",
+    "lucide-react": "1.90.0",
     "next": "16.4.6",
     "pretty-format": "30.5.1",
     "react": "19.3.1",
-    "react-apexcharts": "2.1.1",
+    "react-apexcharts": "2.2.1",
     "react-dom": "19.3.1",
     "react-virtualized-auto-sizer": "2.0.4",
     "tailwind-merge": "3.7.3"
