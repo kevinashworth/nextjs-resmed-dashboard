@@ -1,7 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { isSupabaseReachable, reportSupabaseUnreachable, supabaseUnreachableResponse } from "./connection-error";
+
 export async function updateSession(request: NextRequest) {
+  if (!(await isSupabaseReachable())) {
+    reportSupabaseUnreachable();
+    return supabaseUnreachableResponse();
+  }
+
   let supabaseResponse = NextResponse.next({
     request,
   });
@@ -34,7 +42,13 @@ export async function updateSession(request: NextRequest) {
 
   // IMPORTANT: If you remove getClaims() and you use server-side rendering
   // with the Supabase client, your users may be randomly logged out.
-  const { data } = await supabase.auth.getClaims();
+  const { data, error } = await supabase.auth.getClaims();
+
+  // A network failure isn't the same as being signed out, so don't redirect to the login page.
+  if (error && isAuthRetryableFetchError(error)) {
+    reportSupabaseUnreachable();
+    return supabaseUnreachableResponse();
+  }
 
   const user = data?.claims;
 
