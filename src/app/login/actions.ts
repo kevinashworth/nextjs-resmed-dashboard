@@ -1,8 +1,10 @@
 "use server";
 
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 
 import { isDemoMode } from "@/lib/demo";
+import { reportSupabaseUnreachable, supabaseUnreachableMessage } from "@/lib/supabase/connection-error";
 import { createClient } from "@/lib/supabase/server";
 
 import type { LoginState } from "./login-state";
@@ -26,6 +28,10 @@ export async function signIn(_previousState: LoginState, formData: FormData): Pr
   }
 
   const error = await signInWithPassword(email, password);
+  if (error && isAuthRetryableFetchError(error)) {
+    reportSupabaseUnreachable();
+    return { error: supabaseUnreachableMessage(), email };
+  }
   // Wrong password and unknown email share one message, so it doesn't reveal which accounts exist.
   // Anything else, such as a rate limit or an outage, gets a generic message instead of blaming the password.
   const message =
@@ -41,7 +47,11 @@ export async function signInAsDemo(_previousState: LoginState): Promise<LoginSta
     return { error: DEMO_UNAVAILABLE };
   }
 
-  await signInWithPassword(email, password);
+  const error = await signInWithPassword(email, password);
+  if (error && isAuthRetryableFetchError(error)) {
+    reportSupabaseUnreachable();
+    return { error: supabaseUnreachableMessage() };
+  }
   return { error: DEMO_UNAVAILABLE };
 }
 
