@@ -12,7 +12,7 @@ export function supabaseUnreachableMessage() {
   return [
     `Can't reach Supabase at ${process.env.NEXT_PUBLIC_SUPABASE_URL}.`,
     "Start Docker, then run `npx supabase start` (see DEVELOPMENT.md).",
-    "If it's already running, check NEXT_PUBLIC_SUPABASE_URL in .env.local.",
+    "If it's already running, check NEXT_PUBLIC_SUPABASE_URL in the resmed-local 1Password Environment.",
   ].join("\n");
 }
 
