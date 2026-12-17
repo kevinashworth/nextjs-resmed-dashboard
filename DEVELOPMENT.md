@@ -17,6 +17,15 @@ There are no `.env` files. The npm scripts that need secrets run through [`op ru
 
    svelte-resmed-dashboard uses the same two Environments.
 
+To check that an Environment holds every name in `env.example`, run:
+
+```bash
+npm run env:check          # resmed-local
+npm run env:check -- prod  # resmed-production
+```
+
+It prints `set` or `MISSING` for each name, never a value, and fails if a required name is missing. Names marked `# optional` in `env.example` are reported but don't fail the check.
+
 `dev`, `build:local`, `start:local`, `db:seed`, `db:seed:demo`, `chromatic` and `chromatic:dry-run` use `resmed-local`. `db:seed:prod` uses `resmed-production`. `op run` masks secret values in their output. `npm run dev:noenv` starts the dev server without 1Password, using only your shell's environment.
 
 `npm run build` and `npm run start` don't call `op`, because Vercel runs them with its own project env vars (synced from `resmed-production`). To build locally, use `npm run build:local`: Next inlines the `NEXT_PUBLIC_*` values at build time.
@@ -93,29 +102,30 @@ Create a branch, commit the changed files in `data/monthlySleepRecords/`, push, 
 
 ## Available scripts
 
-| Command                                   | Description                                                 |
-| ----------------------------------------- | ----------------------------------------------------------- |
-| `npm run dev`                             | Start dev server on port 3030, with secrets from 1Password  |
-| `npm run dev:noenv`                       | Start dev server without 1Password                          |
-| `npm run build`                           | Production build (Vercel; no 1Password)                     |
-| `npm run build:local`                     | Production build with secrets from 1Password                |
-| `npm run start:local`                     | Serve the production build with secrets from 1Password      |
-| `npm run lint`                            | Run oxlint                                                  |
-| `npm run fmt`                             | Format with oxfmt                                           |
-| `npm run check:types`                     | TypeScript type-check                                       |
-| `npm run storybook`                       | Start Storybook on port 6006                                |
-| `npm run build-storybook`                 | Build a static Storybook bundle                             |
-| `npx http-server ./storybook-static`      | Serve the static Storybook build locally for preview        |
-| `npm run chromatic`                       | Publish the current Storybook to Chromatic                  |
-| `npm run chromatic:dry-run`               | Validate the local Chromatic setup without publishing       |
-| `./scripts/update-data.sh`                | Read clipboard, process, and write sleep JSON (macOS/Linux) |
-| `npm run db:seed`                         | Load the sleep JSON into Supabase as the owner              |
-| `npm run db:seed:demo`                    | Reload the demo user's 730 most recent nights               |
-| `npm run db:seed:prod`                    | Load the sleep JSON into the hosted Supabase project        |
-| `npm run db:test`                         | Run the pgTAP database tests                                |
-| `npm run db:types`                        | Regenerate TypeScript types from the local database         |
-| `node scripts/process-data.mjs --help`    | Data processing script help                                 |
-| `node scripts/process-data.mjs --migrate` | Convert all existing files to current format                |
+| Command                                   | Description                                                  |
+| ----------------------------------------- | ------------------------------------------------------------ |
+| `npm run dev`                             | Start dev server on port 3030, with secrets from 1Password   |
+| `npm run dev:noenv`                       | Start dev server without 1Password                           |
+| `npm run env:check [-- prod]`             | Check the 1Password Environment has every `env.example` name |
+| `npm run build`                           | Production build (Vercel; no 1Password)                      |
+| `npm run build:local`                     | Production build with secrets from 1Password                 |
+| `npm run start:local`                     | Serve the production build with secrets from 1Password       |
+| `npm run lint`                            | Run oxlint                                                   |
+| `npm run fmt`                             | Format with oxfmt                                            |
+| `npm run check:types`                     | TypeScript type-check                                        |
+| `npm run storybook`                       | Start Storybook on port 6006                                 |
+| `npm run build-storybook`                 | Build a static Storybook bundle                              |
+| `npx http-server ./storybook-static`      | Serve the static Storybook build locally for preview         |
+| `npm run chromatic`                       | Publish the current Storybook to Chromatic                   |
+| `npm run chromatic:dry-run`               | Validate the local Chromatic setup without publishing        |
+| `./scripts/update-data.sh`                | Read clipboard, process, and write sleep JSON (macOS/Linux)  |
+| `npm run db:seed`                         | Load the sleep JSON into Supabase as the owner               |
+| `npm run db:seed:demo`                    | Reload the demo user's 730 most recent nights                |
+| `npm run db:seed:prod`                    | Load the sleep JSON into the hosted Supabase project         |
+| `npm run db:test`                         | Run the pgTAP database tests                                 |
+| `npm run db:types`                        | Regenerate TypeScript types from the local database          |
+| `node scripts/process-data.mjs --help`    | Data processing script help                                  |
+| `node scripts/process-data.mjs --migrate` | Convert all existing files to current format                 |
 
 ## Component development with Storybook and Chromatic
 
