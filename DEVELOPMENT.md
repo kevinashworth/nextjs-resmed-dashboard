@@ -2,6 +2,27 @@
 
 ## Prerequisites
 
+### Secrets from 1Password
+
+There are no `.env` files. The npm scripts that need secrets run through [`op run`](https://www.1password.dev/cli/secrets-environment-variables), which loads them from a 1Password Environment into the command's environment. `env.example` lists every name.
+
+1. Install the 1Password CLI (`brew install 1password-cli`) and turn on **Settings → Developer → Integrate with 1Password CLI** in the 1Password app.
+2. Sign in once with `op signin`.
+3. Export the two Environment IDs in your shell profile (for example `~/.zshrc`). Find each ID under **Developer → View Environments → View environment → Manage environment → Copy environment ID**.
+
+   ```bash
+   export OP_ENV_LOCAL=…   # resmed-local: the local Supabase stack
+   export OP_ENV_PROD=…    # resmed-production: the hosted project
+   ```
+
+   svelte-resmed-dashboard uses the same two Environments.
+
+`dev`, `build:local`, `start:local`, `db:seed`, `db:seed:demo`, `chromatic` and `chromatic:dry-run` use `resmed-local`. `db:seed:prod` uses `resmed-production`. `op run` masks secret values in their output. `npm run dev:noenv` starts the dev server without 1Password, using only your shell's environment.
+
+`npm run build` and `npm run start` don't call `op`, because Vercel runs them with its own project env vars (synced from `resmed-production`). To build locally, use `npm run build:local`: Next inlines the `NEXT_PUBLIC_*` values at build time.
+
+### Local Supabase
+
 Local development runs against a local Supabase stack, which runs in Docker. Before running `npm run dev`, `npm run db:seed`, `npm run db:test` or `npm run db:types`:
 
 1. Start Docker Desktop (or another Docker runtime).
@@ -54,13 +75,13 @@ npm run db:seed
 
 This signs in as `SUPABASE_OWNER_EMAIL` and upserts every record from the JSON files. Nights already in the database are updated and new nights are added. Nothing is deleted, so it's safe to run again. The script stops with an error if any row is rejected or not written.
 
-`npm run db:seed` writes to the local project in `.env.local`, which must be running (see [Prerequisites](#prerequisites)). To update the hosted project, run:
+`npm run db:seed` writes to the local project in `resmed-local`, which must be running (see [Prerequisites](#prerequisites)). To update the hosted project, run:
 
 ```bash
 npm run db:seed:prod
 ```
 
-This reads `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_OWNER_EMAIL` and `SUPABASE_OWNER_PASSWORD` from `.env.production.local`. Use the hosted project's values and the owner account in that project.
+This reads `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_OWNER_EMAIL` and `SUPABASE_OWNER_PASSWORD` from the `resmed-production` Environment, which holds the hosted project's values and the owner account in that project.
 
 Reload `/sleep-data` to see the new nights. You don't need to rebuild or redeploy the app.
 
@@ -74,8 +95,11 @@ Create a branch, commit the changed files in `data/monthlySleepRecords/`, push, 
 
 | Command                                   | Description                                                 |
 | ----------------------------------------- | ----------------------------------------------------------- |
-| `npm run dev`                             | Start dev server on port 3030                               |
-| `npm run build`                           | Production build                                            |
+| `npm run dev`                             | Start dev server on port 3030, with secrets from 1Password  |
+| `npm run dev:noenv`                       | Start dev server without 1Password                          |
+| `npm run build`                           | Production build (Vercel; no 1Password)                     |
+| `npm run build:local`                     | Production build with secrets from 1Password                |
+| `npm run start:local`                     | Serve the production build with secrets from 1Password      |
 | `npm run lint`                            | Run oxlint                                                  |
 | `npm run fmt`                             | Format with oxfmt                                           |
 | `npm run check:types`                     | TypeScript type-check                                       |
@@ -126,13 +150,7 @@ Chromatic is part of the UI review path for Storybook changes.
 - GitHub Actions runs Chromatic automatically on every push using the repo secret `CHROMATIC_PROJECT_TOKEN`.
 - Local Chromatic runs are optional, but useful when you want faster feedback before pushing a UI or story change.
 
-To enable local runs, set `CHROMATIC_PROJECT_TOKEN` in your shell or in `.env`:
-
-```bash
-CHROMATIC_PROJECT_TOKEN=your-project-token
-```
-
-Then you can run:
+To enable local runs, add `CHROMATIC_PROJECT_TOKEN` to the `resmed-local` Environment. Then you can run:
 
 ```bash
 npm run chromatic:dry-run
@@ -148,7 +166,7 @@ Use `npm run chromatic` only when you intentionally want to publish from your lo
 
 Demo mode adds a **Try the demo** button to `/login`. It signs visitors in as a shared demo user, which has its own copy of 730 recent nights. Row Level Security keeps the demo user away from the owner's data.
 
-1. In `.env.local`, set `DEMO_MODE=true`, `SUPABASE_DEMO_EMAIL` and `SUPABASE_DEMO_PASSWORD`. These are server-only.
+1. In the `resmed-local` Environment, set `DEMO_MODE=true`, `SUPABASE_DEMO_EMAIL` and `SUPABASE_DEMO_PASSWORD`. These are server-only. For the hosted app, set them in the Vercel project's env vars.
 2. Create the demo user in Studio under **Authentication → Users → Add user**, using that email and password. `npx supabase db reset` deletes all users, so repeat this after every reset.
 3. Run `npm run db:seed:demo` to load the demo data. Run it again at any time to restore the data.
 
