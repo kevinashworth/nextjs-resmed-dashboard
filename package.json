@@ -6,6 +6,7 @@
     "dev": "op run --environment ${OP_ENV_LOCAL:?set OP_ENV_LOCAL} -- next dev --turbopack -p 3030",
     "dev:noenv": "next dev --turbopack -p 3030",
     "env:check": "scripts/check-env.sh",
+    "check:shared": "scripts/check-shared.sh",
     "build": "next build",
     "build:local": "op run --environment ${OP_ENV_LOCAL:?set OP_ENV_LOCAL} -- next build",
     "start": "next start",

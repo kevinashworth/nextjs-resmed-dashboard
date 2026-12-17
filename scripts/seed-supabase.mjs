@@ -21,26 +21,29 @@ const account = isDemo
   ? { label: "demo user", emailVar: "SUPABASE_DEMO_EMAIL", passwordVar: "SUPABASE_DEMO_PASSWORD" }
   : { label: "owner", emailVar: "SUPABASE_OWNER_EMAIL", passwordVar: "SUPABASE_OWNER_PASSWORD" };
 
-const REQUIRED_ENV = [
-  "NEXT_PUBLIC_SUPABASE_URL",
-  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
-  account.emailVar,
-  account.passwordVar,
-];
+// This file is shared with svelte-resmed-dashboard, which uses PUBLIC_ where Next uses NEXT_PUBLIC_.
+// Accept either name, so the file stays identical in both repos.
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.PUBLIC_SUPABASE_URL;
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 function fail(message) {
   console.error(`Error: ${message}`);
   process.exit(1);
 }
 
-const missing = REQUIRED_ENV.filter((name) => !process.env[name]);
+const missing = [
+  !supabaseUrl && "NEXT_PUBLIC_SUPABASE_URL (or PUBLIC_SUPABASE_URL)",
+  !supabaseKey && "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (or PUBLIC_SUPABASE_PUBLISHABLE_KEY)",
+  !process.env[account.emailVar] && account.emailVar,
+  !process.env[account.passwordVar] && account.passwordVar,
+].filter(Boolean);
 if (missing.length > 0) {
   fail(`missing environment variables: ${missing.join(", ")}`);
 }
 
 const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  supabaseUrl,
+  supabaseKey,
   { auth: { persistSession: false } }, // a script has no browser to store a session in
 );
 

@@ -98,7 +98,26 @@ If demo mode is on, run `npm run db:seed:demo` as well. It moves the demo's 730-
 
 ### 3. Commit the JSON files
 
-Create a branch, commit the changed files in `data/monthlySleepRecords/`, push, and open a PR. The JSON files are what you rebuild the database from, for example after `npx supabase db reset`.
+Create a branch, commit the changed files in `data/monthlySleepRecords/`, push, and open a PR. Copy them to svelte-resmed-dashboard as well (see [Files shared with svelte-resmed-dashboard](#files-shared-with-svelte-resmed-dashboard)). The JSON files are what you rebuild the database from, for example after `npx supabase db reset`.
+
+## Files shared with svelte-resmed-dashboard
+
+The two dashboards use the same data and the same Supabase project, so some files are kept identical in both repos:
+
+- `data/monthlySleepRecords/`
+- `scripts/` (`process-data.mjs`, `update-data.sh`, `seed-supabase.mjs`, `demo-scenarios.mjs`, `check-env.sh`, `check-shared.sh`)
+- `supabase/` (`config.toml`, `.gitignore`, `migrations/`, `tests/`)
+- `src/lib/supabase/database.types.ts`
+
+`supabase/config.toml` has the same `project_id` in both repos, so they share one local Docker stack.
+
+After changing any of them, copy the changed files to the other repo, and commit them in both. Then check that the repos match:
+
+```bash
+npm run check:shared
+```
+
+It compares this repo with `../svelte-resmed-dashboard` (or the path you pass after `--`), lists every difference, and fails if there are any.
 
 ## Available scripts
 
@@ -107,6 +126,7 @@ Create a branch, commit the changed files in `data/monthlySleepRecords/`, push, 
 | `npm run dev`                             | Start dev server on port 3030, with secrets from 1Password   |
 | `npm run dev:noenv`                       | Start dev server without 1Password                           |
 | `npm run env:check [-- prod]`             | Check the 1Password Environment has every `env.example` name |
+| `npm run check:shared`                    | Check the shared files match svelte-resmed-dashboard         |
 | `npm run build`                           | Production build (Vercel; no 1Password)                      |
 | `npm run build:local`                     | Production build with secrets from 1Password                 |
 | `npm run start:local`                     | Serve the production build with secrets from 1Password       |
