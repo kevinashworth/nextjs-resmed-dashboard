@@ -2,6 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { isDemoMode, isDemoUser } from "@/lib/demo";
+
 import { isSupabaseReachable, reportSupabaseUnreachable, supabaseUnreachableResponse } from "./connection-error";
 
 export async function updateSession(request: NextRequest) {
@@ -50,15 +52,24 @@ export async function updateSession(request: NextRequest) {
     return supabaseUnreachableResponse();
   }
 
-  const user = data?.claims;
+  let user = data?.claims;
+
+  // Turning demo mode off also ends demo sessions that are still signed in. "local" signs out only this
+  // browser. signOut() clears the session cookies on supabaseResponse, and the redirect below copies them.
+  if (user && !isDemoMode() && isDemoUser(user.email)) {
+    await supabase.auth.signOut({ scope: "local" });
+    user = undefined;
+  }
 
   const isLoginPage = request.nextUrl.pathname.startsWith("/login");
 
-  // Signed-out visitors go to the login page.
+  // Signed-out visitors go to the login page. Copy the cookies too, so a demo sign-out above clears them.
   if (!user && !isLoginPage) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    return NextResponse.redirect(url);
+    const redirectResponse = NextResponse.redirect(url);
+    supabaseResponse.cookies.getAll().forEach((cookie) => redirectResponse.cookies.set(cookie));
+    return redirectResponse;
   }
 
   // Signed-in users don't need the login page. Copy any refreshed session cookies onto the redirect.
