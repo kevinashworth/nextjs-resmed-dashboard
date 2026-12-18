@@ -17,20 +17,29 @@ import MyTabTriggerTitle from "./my-tab-trigger-title";
 
 import type { ApexOptions } from "apexcharts";
 
+import type { DataSource } from "@/lib/data-source";
 import type { TAllData, TSelectedPreset, TTabNames } from "@/lib/data-types";
 
 const INITIAL_STARTDATE_DAYS_AGO = 90; // 30, 60, 90, 180, 365
 const INITIAL_SELECTED_PRESET = ("last" + INITIAL_STARTDATE_DAYS_AGO) as TSelectedPreset;
 const INITIAL_TAB: TTabNames = "score";
 
+// Keeps a YYYY-MM-DD date within [min, max]. ISO dates compare correctly as strings.
+const clampDate = (date: string, min: string, max: string) => (date < min ? min : date > max ? max : date);
+
 // `actions` is rendered by the server page and shown at the right end of the controls row.
+// `sourceToggle` is the owner's Supabase/JSON switch, or null when it's not available.
 // `showOwnerName` is false for the demo user, so the heading doesn't include the owner's name.
 function PageContent({
   data,
+  dataSource = "supabase",
+  sourceToggle,
   actions,
   showOwnerName = true,
 }: {
   data: TAllData;
+  dataSource?: DataSource;
+  sourceToggle?: React.ReactNode;
   actions?: React.ReactNode;
   showOwnerName?: boolean;
 }) {
@@ -43,6 +52,16 @@ function PageContent({
   const [endDate, setEndDate] = useState(data.newestDate);
   const [useColumnsOverride, setUseColumnsOverride] = useState(() => INITIAL_STARTDATE_DAYS_AGO < LONG_RANGE_THRESHOLD);
   const [currentTab, setCurrentTab] = useState<TTabNames>(INITIAL_TAB);
+
+  // Switching the data source re-renders this component with new data but keeps the controls. The other
+  // source can cover different dates, so clamp the range to it (adjusting state during render, as in
+  // https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes).
+  const [bounds, setBounds] = useState({ oldest: data.oldestDate, newest: data.newestDate });
+  if (bounds.oldest !== data.oldestDate || bounds.newest !== data.newestDate) {
+    setBounds({ oldest: data.oldestDate, newest: data.newestDate });
+    setStartDate(clampDate(startDate, data.oldestDate, data.newestDate));
+    setEndDate(clampDate(endDate, data.oldestDate, data.newestDate));
+  }
   const startTs = new Date(startDate).getTime();
   const endTs = new Date(endDate).getTime();
 
@@ -246,6 +265,11 @@ function PageContent({
             Resmed <span className="font-normal">my</span>Air
           </span>{" "}
           Sleep Data
+          {dataSource === "json" ? (
+            <span className="ml-2 rounded bg-accent-100 px-1.5 py-0.5 align-middle text-xs font-semibold text-accent-700">
+              JSON
+            </span>
+          ) : null}
         </h1>
         <div className="flex flex-row items-start gap-4">
           <Select
@@ -307,6 +331,7 @@ function PageContent({
             value={useColumnsOverride ? "columns" : "area"}
             onChange={() => toggleColumn()}
           />
+          {sourceToggle}
           {actions ? <div className="ml-auto">{actions}</div> : null}
         </div>
       </div>
