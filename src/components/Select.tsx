@@ -11,19 +11,20 @@ interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   selectClassName?: string;
 }
 
+// `name` is the visible label text. The select keeps its `id`, or falls back to `name` when it has none.
 function Select({ labelClassName, selectClassName, id, name, ...rest }: SelectProps) {
-  const selectName = name || id || undefined;
+  const selectId = id || name || undefined;
   const showLabel = !!name;
-  const ariaLabel = showLabel ? undefined : selectName || "Select an option";
+  const ariaLabel = showLabel ? undefined : selectId || "Select an option";
 
   return (
     <div className="flex items-center gap-3 bg-white">
       {showLabel && (
-        <label className={clsx(baseLabelStyles, labelClassName)} htmlFor={selectName}>
-          {selectName}
+        <label className={clsx(baseLabelStyles, labelClassName)} htmlFor={selectId}>
+          {name}
         </label>
       )}
-      <select id={selectName} aria-label={ariaLabel} className={clsx(baseInputStyles, selectClassName)} {...rest} />
+      <select id={selectId} aria-label={ariaLabel} className={clsx(baseInputStyles, selectClassName)} {...rest} />
     </div>
   );
 }

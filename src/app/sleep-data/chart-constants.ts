@@ -1,12 +1,33 @@
 "use client";
 
 import { chartColors } from "@/lib/colors";
+import { formatValue, round1 } from "@/lib/format";
 
-import type { ApexFormatterOpts, ApexOptions } from "apexcharts";
+import type { ApexFormatterOpts, ApexOptions, PointAnnotations, YAxisAnnotations } from "apexcharts";
 
 import type { ChartDataPoint, TabNames } from "@/lib/types";
 
 export const LONG_RANGE_THRESHOLD = 365; // days; at or above this range, the chart defaults to area charts
+
+// Annotation text and lines, in Tailwind's gray-400 like the Svelte app's.
+const ANNOTATION_GRAY = "#99a1af";
+
+// A mask leak above 24 L/min is large, so the Mask Seal chart draws a line there, as the Svelte app does.
+const leakThreshold: YAxisAnnotations = {
+  y: 24,
+  borderColor: ANNOTATION_GRAY,
+  strokeDashArray: 0,
+  label: {
+    text: "Threshold 24 L/min",
+    borderWidth: 0,
+    style: {
+      background: "transparent",
+      color: ANNOTATION_GRAY,
+      fontSize: "12px",
+      fontWeight: "bold",
+    },
+  },
+};
 
 // https://stackoverflow.com/a/35970186/7082724
 function invertColor(hex: string) {
@@ -110,11 +131,6 @@ const yAxisOptions = {
   },
 };
 
-type TooltipRuntimeConfig = {
-  chart?: { id?: string; stacked?: boolean };
-  series?: Array<{ name?: string }>;
-};
-
 const chartIds: Record<TabNames, string> = {
   hours: "sleep-data-hours",
   leak: "sleep-data-leak",
@@ -124,38 +140,14 @@ const chartIds: Record<TabNames, string> = {
   scoreBreakdown: "sleep-data-score-breakdown",
 };
 
-function getTooltipSeriesContext(opts: ApexFormatterOpts) {
-  // ApexCharts runtime exposes `opts.w.config`, but the published typings omit it.
-  const config = (opts.w as { config?: TooltipRuntimeConfig }).config;
-  const seriesName = config?.series?.[opts.seriesIndex]?.name ?? "";
-  const isScoreBreakdownChart = config?.chart?.id === chartIds.scoreBreakdown;
-  const isUsageHoursChart = config?.chart?.id === chartIds.hours;
-
-  return { seriesName, isScoreBreakdownChart, isUsageHoursChart };
-}
-
-function formatTooltipYValue(value: number, opts?: ApexFormatterOpts): string {
-  if (!opts) return `${value}`;
-
-  const { seriesName, isScoreBreakdownChart, isUsageHoursChart } = getTooltipSeriesContext(opts);
-
-  if (isScoreBreakdownChart && seriesName === "Usage") {
-    return `${value}`;
-  }
-
-  if (isUsageHoursChart) {
-    return (value / 60).toFixed(2);
-  }
-
-  if (seriesName === "Events" && !isScoreBreakdownChart) {
-    return value.toFixed(2);
-  }
-
-  if (seriesName.includes("Moving Average")) {
-    return value.toFixed(2);
-  }
-
-  return `${value}`;
+// The tooltip text for each chart, from src/lib/format.ts. The moving average is each chart's last series, and is
+// rounded to one decimal. The breakdown's component scores have different maximums, so they're shown as numbers.
+function tooltipFormatter(tab: TabNames) {
+  return (value: number, opts?: ApexFormatterOpts): string => {
+    const isMovingAverage = opts?.seriesIndex === series[tab].length - 1;
+    if (tab === "scoreBreakdown") return isMovingAverage ? formatValue.score(round1(value)) : `${value}`;
+    return formatValue[tab](isMovingAverage ? round1(value) : value);
+  };
 }
 
 export const options: ApexOptions = {
@@ -178,9 +170,6 @@ export const options: ApexOptions = {
     enabled: true,
     x: {
       format: "dd MMM yyyy",
-    },
-    y: {
-      formatter: formatTooltipYValue,
     },
   },
   fill: {
@@ -221,10 +210,31 @@ export const options: ApexOptions = {
   },
 };
 
+// A dot and a "Moving Average" label on the last moving-average point, in the line's color, as the Svelte app has.
+export function movingAverageMarker(point: ChartDataPoint, color: string): PointAnnotations {
+  return {
+    x: point.x,
+    y: point.y,
+    marker: { size: 3, fillColor: color, strokeColor: color, strokeWidth: 0 },
+    label: {
+      text: "Moving Average",
+      textAnchor: "end",
+      borderWidth: 0,
+      style: {
+        background: "transparent",
+        color,
+        fontSize: "12px",
+        fontWeight: "bold",
+      },
+    },
+  };
+}
+
 function getChartOptions(tab: TabNames): ApexOptions {
   // For the score breakdown we reuse the 'score' y-axis but enable stacked bars and legend
   const base: ApexOptions = {
     ...options,
+    tooltip: { ...options.tooltip, y: { formatter: tooltipFormatter(tab) } },
     yaxis: yAxisOptions[tab],
   };
 
@@ -259,6 +269,7 @@ function getChartOptions(tab: TabNames): ApexOptions {
       ...base.chart,
       id: chartIds[tab],
     },
+    ...(tab === "leak" ? { annotations: { yaxis: [leakThreshold] } } : {}),
   };
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent } from "react";
 
 import dynamic from "next/dynamic";
@@ -12,8 +12,9 @@ import Select from "@/components/Select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { presetRange } from "@/lib/date-range";
 import { movingAverage } from "@/lib/moving-average";
+import { getChartControls, saveChartControls } from "@/lib/storage";
 
-import { LONG_RANGE_THRESHOLD, chartOptions, series } from "./chart-constants";
+import { LONG_RANGE_THRESHOLD, chartOptions, movingAverageMarker, series } from "./chart-constants";
 import MyTabTriggerTitle from "./my-tab-trigger-title";
 
 import type { ApexOptions } from "apexcharts";
@@ -71,6 +72,29 @@ function PageContent({
     setStartDate(clampDate(startDate, data.oldestDate, data.newestDate));
     setEndDate(clampDate(endDate, data.oldestDate, data.newestDate));
   }
+  // The date range and tab are saved to localStorage, as in the Svelte app. The server render can't read it, so
+  // restore once after mounting, then save on every change. The counterpart of the Svelte app's onMount and $effect.
+  const [controlsRestored, setControlsRestored] = useState(false);
+  useEffect(() => {
+    if (controlsRestored) return;
+    const stored = getChartControls();
+    if (stored) {
+      // Recompute preset ranges so they move forward when newer data arrives.
+      const range = presetRange(stored.selectedPreset, data.oldestDate, data.newestDate) ?? stored;
+      setSelectedPreset(stored.selectedPreset);
+      setStartDate(range.startDate);
+      setEndDate(range.endDate);
+      setCurrentTab(stored.currentTab);
+      setUseColumnsOverride(daysBetween(range.startDate, range.endDate) < LONG_RANGE_THRESHOLD);
+    }
+    setControlsRestored(true);
+  }, [controlsRestored, data.oldestDate, data.newestDate]);
+
+  useEffect(() => {
+    if (!controlsRestored) return;
+    saveChartControls({ startDate, endDate, selectedPreset, currentTab });
+  }, [controlsRestored, startDate, endDate, selectedPreset, currentTab]);
+
   const startTs = new Date(startDate).getTime();
   const endTs = new Date(endDate).getTime();
 
@@ -113,28 +137,6 @@ function PageContent({
     };
   }, [data, startTs, endTs]);
 
-  const dynamicChartOptions: Record<TabNames, ApexOptions> = useMemo(() => {
-    const getOpts = (key: TabNames): ApexOptions => {
-      const opts = chartOptions[key];
-      if (key === "scoreBreakdown") {
-        return {
-          ...opts,
-          chart: { ...opts.chart, stackOnlyBar: false },
-        };
-      }
-      return opts;
-    };
-
-    return {
-      hours: getOpts("hours"),
-      leak: getOpts("leak"),
-      events: getOpts("events"),
-      mask: getOpts("mask"),
-      score: getOpts("score"),
-      scoreBreakdown: getOpts("scoreBreakdown"),
-    };
-  }, []);
-
   const chartSeries = useMemo(() => {
     const typeFor = (tab: TabNames) => {
       if (useColumnsOverride && tab === currentTab) return "column";
@@ -173,6 +175,33 @@ function PageContent({
       ],
     };
   }, [filteredData, useColumnsOverride, currentTab]);
+
+  // Each chart's options, plus a marker on the last moving-average point, as the Svelte app has. The moving
+  // average is the last series of every chart.
+  const dynamicChartOptions: Record<TabNames, ApexOptions> = useMemo(() => {
+    const getOpts = (key: TabNames): ApexOptions => {
+      const opts = chartOptions[key];
+      const movingAverageSeries = chartSeries[key].at(-1);
+      const lastPoint = movingAverageSeries?.data.at(-1);
+      return {
+        ...opts,
+        ...(key === "scoreBreakdown" ? { chart: { ...opts.chart, stackOnlyBar: false } } : {}),
+        annotations: {
+          ...opts.annotations,
+          points: lastPoint && movingAverageSeries ? [movingAverageMarker(lastPoint, movingAverageSeries.color)] : [],
+        },
+      };
+    };
+
+    return {
+      hours: getOpts("hours"),
+      leak: getOpts("leak"),
+      events: getOpts("events"),
+      mask: getOpts("mask"),
+      score: getOpts("score"),
+      scoreBreakdown: getOpts("scoreBreakdown"),
+    };
+  }, [chartSeries]);
 
   function handlePresetChange(event: ChangeEvent<HTMLSelectElement>) {
     const nextPreset = event.target.value as SelectedPresets;
