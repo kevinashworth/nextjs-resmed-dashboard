@@ -8,10 +8,10 @@ import LeakIcon from "./icons/icon-leak";
 import MaskIcon from "./icons/icon-mask";
 import ScoreIcon from "./icons/icon-score";
 
-import type { TTabNames } from "@/lib/data-types";
+import type { TabNames } from "@/lib/types";
 
 type FillClassMap = {
-  [key in TTabNames]: string;
+  [key in TabNames]: string;
 };
 const fillClass: FillClassMap = {
   events: "fill-events",
@@ -23,7 +23,7 @@ const fillClass: FillClassMap = {
 };
 
 type IconComponentMap = {
-  [key in TTabNames]: ComponentType<{ className?: string }>;
+  [key in TabNames]: ComponentType<{ className?: string }>;
 };
 const iconComponent: IconComponentMap = {
   events: EventsIcon,
@@ -35,7 +35,7 @@ const iconComponent: IconComponentMap = {
 };
 
 interface Props {
-  name: TTabNames;
+  name: TabNames;
   title: string;
 }
 

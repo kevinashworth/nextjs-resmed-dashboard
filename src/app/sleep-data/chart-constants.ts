@@ -4,7 +4,7 @@ import { chartColors } from "@/lib/colors";
 
 import type { ApexFormatterOpts, ApexOptions } from "apexcharts";
 
-import type { TChartDataPoint, TTabNames } from "@/lib/data-types";
+import type { ChartDataPoint, TabNames } from "@/lib/types";
 
 export const LONG_RANGE_THRESHOLD = 365; // days; at or above this range, the chart defaults to area charts
 
@@ -115,7 +115,7 @@ type TooltipRuntimeConfig = {
   series?: Array<{ name?: string }>;
 };
 
-const chartIds: Record<TTabNames, string> = {
+const chartIds: Record<TabNames, string> = {
   hours: "sleep-data-hours",
   leak: "sleep-data-leak",
   events: "sleep-data-events",
@@ -221,7 +221,7 @@ export const options: ApexOptions = {
   },
 };
 
-function getChartOptions(tab: TTabNames): ApexOptions {
+function getChartOptions(tab: TabNames): ApexOptions {
   // For the score breakdown we reuse the 'score' y-axis but enable stacked bars and legend
   const base: ApexOptions = {
     ...options,
@@ -262,7 +262,7 @@ function getChartOptions(tab: TTabNames): ApexOptions {
   };
 }
 
-export const chartOptions: Record<TTabNames, ApexOptions> = {
+export const chartOptions: Record<TabNames, ApexOptions> = {
   hours: getChartOptions("hours"),
   leak: getChartOptions("leak"),
   events: getChartOptions("events"),
@@ -271,7 +271,7 @@ export const chartOptions: Record<TTabNames, ApexOptions> = {
   scoreBreakdown: getChartOptions("scoreBreakdown"),
 };
 
-export const series: Record<TTabNames, { name?: string; type: string; data: TChartDataPoint[]; color: string }[]> = {
+export const series: Record<TabNames, { name?: string; type: string; data: ChartDataPoint[]; color: string }[]> = {
   hours: [
     {
       name: "Usage Hours",

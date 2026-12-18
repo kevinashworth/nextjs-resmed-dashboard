@@ -10,22 +10,27 @@ import { AutoSizer } from "react-virtualized-auto-sizer";
 import SegmentedToggle from "@/components/SegmentedToggle";
 import Select from "@/components/Select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { presetRange } from "@/lib/date-range";
+import { movingAverage } from "@/lib/moving-average";
 
 import { LONG_RANGE_THRESHOLD, chartOptions, series } from "./chart-constants";
-import { movingAverage } from "./chart-utils";
 import MyTabTriggerTitle from "./my-tab-trigger-title";
 
 import type { ApexOptions } from "apexcharts";
 
 import type { DataSource } from "@/lib/data-source";
-import type { TAllData, TSelectedPreset, TTabNames } from "@/lib/data-types";
+import type { ChartData, ChartSeries, SelectedPresets, TabNames } from "@/lib/types";
 
 const INITIAL_STARTDATE_DAYS_AGO = 90; // 30, 60, 90, 180, 365
-const INITIAL_SELECTED_PRESET = ("last" + INITIAL_STARTDATE_DAYS_AGO) as TSelectedPreset;
-const INITIAL_TAB: TTabNames = "score";
+const INITIAL_SELECTED_PRESET = ("last" + INITIAL_STARTDATE_DAYS_AGO) as SelectedPresets;
+const INITIAL_TAB: TabNames = "score";
 
 // Keeps a YYYY-MM-DD date within [min, max]. ISO dates compare correctly as strings.
 const clampDate = (date: string, min: string, max: string) => (date < min ? min : date > max ? max : date);
+
+// Whole days from one YYYY-MM-DD date to another.
+const daysBetween = (start: string, end: string) =>
+  Math.round((new Date(end).getTime() - new Date(start).getTime()) / (24 * 60 * 60 * 1000));
 
 // `actions` is rendered by the server page and shown at the right end of the controls row.
 // `sourceToggle` is the owner's Supabase/JSON switch, or null when it's not available.
@@ -37,21 +42,19 @@ function PageContent({
   actions,
   showOwnerName = true,
 }: {
-  data: TAllData;
+  data: ChartSeries;
   dataSource?: DataSource;
   sourceToggle?: React.ReactNode;
   actions?: React.ReactNode;
   showOwnerName?: boolean;
 }) {
-  const [selectedPreset, setSelectedPreset] = useState<TSelectedPreset>(INITIAL_SELECTED_PRESET);
-  const [startDate, setStartDate] = useState(() => {
-    const newestDate = new Date(data.newestDate);
-    const xDaysAgo = new Date(newestDate.getTime() - INITIAL_STARTDATE_DAYS_AGO * 24 * 60 * 60 * 1000);
-    return xDaysAgo.toISOString().split("T")[0];
-  });
+  const [selectedPreset, setSelectedPreset] = useState<SelectedPresets>(INITIAL_SELECTED_PRESET);
+  const [startDate, setStartDate] = useState(
+    () => presetRange(INITIAL_SELECTED_PRESET, data.oldestDate, data.newestDate)?.startDate ?? data.oldestDate,
+  );
   const [endDate, setEndDate] = useState(data.newestDate);
   const [useColumnsOverride, setUseColumnsOverride] = useState(() => INITIAL_STARTDATE_DAYS_AGO < LONG_RANGE_THRESHOLD);
-  const [currentTab, setCurrentTab] = useState<TTabNames>(INITIAL_TAB);
+  const [currentTab, setCurrentTab] = useState<TabNames>(INITIAL_TAB);
 
   // Switching the data source re-renders this component with new data but keeps the controls. The other
   // source can cover different dates, so clamp the range to it (adjusting state during render, as in
@@ -65,19 +68,17 @@ function PageContent({
   const startTs = new Date(startDate).getTime();
   const endTs = new Date(endDate).getTime();
 
-  const dayCount = Math.round((endTs - startTs) / (24 * 60 * 60 * 1000));
-  const isLongRange = dayCount >= LONG_RANGE_THRESHOLD;
+  const isLongRange = daysBetween(startDate, endDate) >= LONG_RANGE_THRESHOLD;
 
   function toggleColumn() {
     setUseColumnsOverride((prev) => !prev);
   }
 
-  function resetColumnsForRange(start: Date, end: Date) {
-    const rangeDays = Math.round((end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000));
-    setUseColumnsOverride(rangeDays < LONG_RANGE_THRESHOLD);
+  function resetColumnsForRange(start: string, end: string) {
+    setUseColumnsOverride(daysBetween(start, end) < LONG_RANGE_THRESHOLD);
   }
 
-  function renderTabChart(tab: TTabNames, height: number, width: number) {
+  function renderTabChart(tab: TabNames, height: number, width: number) {
     if (currentTab !== tab) return null;
 
     return (
@@ -86,9 +87,9 @@ function PageContent({
   }
 
   const filteredData = useMemo(() => {
-    const timestampFilter = (record: { timestamp: number }): boolean => {
-      if (startTs === undefined || endTs === undefined) return true;
-      return record.timestamp >= startTs && record.timestamp <= endTs;
+    const timestampFilter = (point: ChartData): boolean => {
+      const ts = point.date.getTime();
+      return ts >= startTs && ts <= endTs;
     };
 
     return {
@@ -106,8 +107,8 @@ function PageContent({
     };
   }, [data, startTs, endTs]);
 
-  const dynamicChartOptions: Record<TTabNames, ApexOptions> = useMemo(() => {
-    const getOpts = (key: TTabNames): ApexOptions => {
+  const dynamicChartOptions: Record<TabNames, ApexOptions> = useMemo(() => {
+    const getOpts = (key: TabNames): ApexOptions => {
       const opts = chartOptions[key];
       if (key === "scoreBreakdown") {
         return {
@@ -129,12 +130,12 @@ function PageContent({
   }, []);
 
   const chartSeries = useMemo(() => {
-    const typeFor = (tab: TTabNames) => {
+    const typeFor = (tab: TabNames) => {
       if (useColumnsOverride && tab === currentTab) return "column";
       return "area";
     };
 
-    const xy = (data: { timestamp: number; value: number }[]) => data.map((p) => ({ x: p.timestamp, y: p.value }));
+    const xy = (data: ChartData[]) => data.map((p) => ({ x: p.date.getTime(), y: p.value }));
 
     return {
       hours: [
@@ -168,91 +169,26 @@ function PageContent({
   }, [filteredData, useColumnsOverride, currentTab]);
 
   function handlePresetChange(event: ChangeEvent<HTMLSelectElement>) {
-    const nextPreset = event.target.value as TSelectedPreset;
+    const nextPreset = event.target.value as SelectedPresets;
     setSelectedPreset(nextPreset);
 
-    const newestDate = new Date(data.newestDate);
-    let end = new Date(data.newestDate);
-    let start = new Date(data.oldestDate);
-
-    switch (nextPreset) {
-      case "last30": {
-        const thirtyDaysAgo = new Date(newestDate.getTime() - 30 * 24 * 60 * 60 * 1000);
-        start = thirtyDaysAgo;
-        break;
-      }
-      case "last60": {
-        const sixtyDaysAgo = new Date(newestDate.getTime() - 60 * 24 * 60 * 60 * 1000);
-        start = sixtyDaysAgo;
-        break;
-      }
-      case "last90": {
-        const ninetyDaysAgo = new Date(newestDate.getTime() - 90 * 24 * 60 * 60 * 1000);
-        start = ninetyDaysAgo;
-        break;
-      }
-      case "last180": {
-        const oneEightyDaysAgo = new Date(newestDate.getTime() - 180 * 24 * 60 * 60 * 1000);
-        start = oneEightyDaysAgo;
-        break;
-      }
-      case "last365": {
-        const oneYearAgo = new Date(newestDate.getTime() - 365 * 24 * 60 * 60 * 1000);
-        start = oneYearAgo;
-        break;
-      }
-      case "lastMonth": {
-        const firstDayLastMonth = new Date(newestDate.getFullYear(), newestDate.getMonth() - 1, 1);
-        const lastDayLastMonth = new Date(newestDate.getFullYear(), newestDate.getMonth(), 0);
-        start = firstDayLastMonth;
-        end = lastDayLastMonth;
-        break;
-      }
-      case "lastYear": {
-        const firstDayLastYear = new Date(newestDate.getFullYear() - 1, 0, 1);
-        const lastDayLastYear = new Date(newestDate.getFullYear(), 0, 0);
-        start = firstDayLastYear;
-        end = lastDayLastYear;
-        break;
-      }
-      case "thisMonth": {
-        const firstDayThisMonth = new Date(newestDate.getFullYear(), newestDate.getMonth(), 1);
-        const lastDayThisMonth = new Date(newestDate.getFullYear(), newestDate.getMonth() + 1, 0);
-        start = firstDayThisMonth;
-        end = lastDayThisMonth;
-        break;
-      }
-      case "thisYear": {
-        const firstDayThisYear = new Date(newestDate.getFullYear(), 0, 1);
-        start = firstDayThisYear;
-        break;
-      }
-      case "allTime": {
-        start = new Date(data.oldestDate);
-        break;
-      }
-      case "custom": {
-        // setSelectedPreset(nextPreset);
-        return;
-      }
-    }
-    setStartDate(start.toISOString().split("T")[0]);
-    setEndDate(end.toISOString().split("T")[0]);
-    resetColumnsForRange(start, end);
+    const range = presetRange(nextPreset, data.oldestDate, data.newestDate);
+    if (!range) return; // "custom": the user picks the dates
+    setStartDate(range.startDate);
+    setEndDate(range.endDate);
+    resetColumnsForRange(range.startDate, range.endDate);
   }
 
   function handleStartDateChange(event: ChangeEvent<HTMLInputElement>) {
-    const newStart = new Date(event.target.value);
     setSelectedPreset("custom");
     setStartDate(event.target.value);
-    resetColumnsForRange(newStart, new Date(endDate));
+    resetColumnsForRange(event.target.value, endDate);
   }
 
   function handleEndDateChange(event: ChangeEvent<HTMLInputElement>) {
-    const newEnd = new Date(event.target.value);
     setSelectedPreset("custom");
     setEndDate(event.target.value);
-    resetColumnsForRange(new Date(startDate), newEnd);
+    resetColumnsForRange(startDate, event.target.value);
   }
 
   return (
@@ -343,7 +279,7 @@ function PageContent({
               <Tabs
                 value={currentTab}
                 onValueChange={(v) => {
-                  setCurrentTab(v as TTabNames);
+                  setCurrentTab(v as TabNames);
                   if (isLongRange) setUseColumnsOverride(!isLongRange);
                 }}
               >

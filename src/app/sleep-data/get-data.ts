@@ -3,13 +3,13 @@ import path from "node:path";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { TAllData, TChartData, TSleepRecord } from "@/lib/data-types";
 import type { Database } from "@/lib/supabase/database.types";
+import type { ChartData, ChartSeries, SleepRecord } from "@/lib/types";
 
 const PAGE_SIZE = 1000;
 
 // The signed-in user's records from Supabase, oldest first. Row Level Security limits the rows to that user.
-export async function getFromSupabase(supabase: SupabaseClient<Database>): Promise<TSleepRecord[]> {
+export async function getFromSupabase(supabase: SupabaseClient<Database>): Promise<SleepRecord[]> {
   const rows = [];
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await supabase
@@ -25,130 +25,57 @@ export async function getFromSupabase(supabase: SupabaseClient<Database>): Promi
     if (data.length < PAGE_SIZE) break;
   }
 
-  // Convert each database row (snake_case) to a TSleepRecord, computing the timestamp once here.
+  // Database rows are snake_case; SleepRecord uses the JSON files' camelCase names.
   return rows.map((row) => ({
     startDate: row.start_date,
-    timestamp: new Date(row.start_date).getTime(),
-    events: row.ahi,
-    leak: row.leak_percentile,
-    mask: row.mask_pair_count,
-    score: row.sleep_score,
-    hours: row.total_usage,
+    totalUsage: row.total_usage,
+    sleepScore: row.sleep_score,
     usageScore: row.usage_score,
     ahiScore: row.ahi_score,
     maskScore: row.mask_score,
     leakScore: row.leak_score,
+    ahi: row.ahi,
+    maskPairCount: row.mask_pair_count,
+    leakPercentile: row.leak_percentile,
   }));
 }
 
-// One record in data/monthlySleepRecords/*.json (camelCase, as written by scripts/process-data.mjs).
-type JsonSleepRecord = {
-  startDate: string;
-  totalUsage: number;
-  sleepScore: number;
-  usageScore: number;
-  ahiScore: number;
-  maskScore: number;
-  leakScore: number;
-  ahi: number;
-  maskPairCount: number;
-  leakPercentile: number;
-};
-
 // The owner's records from the JSON files, oldest first. Only the owner can reach this (see
 // src/lib/data-source.ts). next.config.ts traces the files into the /sleep-data function on Vercel.
-export async function getFromJson(): Promise<TSleepRecord[]> {
+// The files already use SleepRecord's camelCase names (as written by scripts/process-data.mjs).
+export async function getFromJson(): Promise<SleepRecord[]> {
   const dataDir = path.join(process.cwd(), "data", "monthlySleepRecords");
   const fileNames = (await fs.readdir(dataDir)).filter((name) => name.endsWith(".json")).sort();
   const files = await Promise.all(
     fileNames.map(async (fileName) => {
       const text = await fs.readFile(path.join(dataDir, fileName), "utf8");
-      return JSON.parse(text) as JsonSleepRecord[];
+      return JSON.parse(text) as SleepRecord[];
     }),
   );
-  const records = files.flat().sort((a, b) => a.startDate.localeCompare(b.startDate));
-
-  return records.map((record) => ({
-    startDate: record.startDate,
-    timestamp: new Date(record.startDate).getTime(),
-    events: record.ahi,
-    leak: record.leakPercentile,
-    mask: record.maskPairCount,
-    score: record.sleepScore,
-    hours: record.totalUsage,
-    usageScore: record.usageScore,
-    ahiScore: record.ahiScore,
-    maskScore: record.maskScore,
-    leakScore: record.leakScore,
-  }));
+  return files.flat().sort((a, b) => a.startDate.localeCompare(b.startDate));
 }
 
-// Builds one series per chart from either source. Returns null when there are no records, so a
+// One series per chart from either source. Returns null when there are no records, so a
 // signed-in user with no records gets an empty state instead of an error page.
-export function toAllData(combinedData: TSleepRecord[]): TAllData | null {
-  if (combinedData.length === 0) {
-    return null;
-  }
+export function toChartSeries(records: SleepRecord[]): ChartSeries | null {
+  if (records.length === 0) return null;
 
-  const oldestDate = combinedData[0].startDate;
-  const newestDate = combinedData[combinedData.length - 1].startDate;
-  const totalDates = combinedData.length;
+  const series = (value: (record: SleepRecord) => number): ChartData[] =>
+    records.map((record) => ({ date: new Date(record.startDate), value: value(record) }));
 
-  const eventsData: TChartData[] = combinedData.map((item) => ({
-    timestamp: item.timestamp,
-    value: item.events,
-  }));
-  const leakData: TChartData[] = combinedData.map((item) => ({
-    timestamp: item.timestamp,
-    value: item.leak,
-  }));
-  const maskData: TChartData[] = combinedData.map((item) => ({
-    timestamp: item.timestamp,
-    value: item.mask,
-  }));
-  const scoreData: TChartData[] = combinedData.map((item) => ({
-    timestamp: item.timestamp,
-    value: item.score,
-  }));
-  const hoursData: TChartData[] = combinedData.map((item) => ({
-    timestamp: item.timestamp,
-    value: item.hours,
-  }));
-
-  // Score component series
-  const usageData: TChartData[] = combinedData.map((item) => ({
-    timestamp: item.timestamp,
-    value: item.usageScore,
-  }));
-  const ahiScoreData: TChartData[] = combinedData.map((item) => ({
-    timestamp: item.timestamp,
-    value: item.ahiScore,
-  }));
-  const maskScoreData: TChartData[] = combinedData.map((item) => ({
-    timestamp: item.timestamp,
-    value: item.maskScore,
-  }));
-  const leakScoreData: TChartData[] = combinedData.map((item) => ({
-    timestamp: item.timestamp,
-    value: item.leakScore,
-  }));
-  const allData: TAllData = {
-    events: eventsData,
-    hours: hoursData,
-    mask: maskData,
-    leak: leakData,
-    score: scoreData,
-    // include score breakdown component series
+  return {
+    oldestDate: records[0].startDate,
+    newestDate: records[records.length - 1].startDate,
+    events: series((r) => r.ahi),
+    hours: series((r) => r.totalUsage),
+    leak: series((r) => r.leakPercentile),
+    mask: series((r) => r.maskPairCount),
+    score: series((r) => r.sleepScore),
     scoreBreakdown: {
-      usage: usageData,
-      ahi: ahiScoreData,
-      mask: maskScoreData,
-      leak: leakScoreData,
+      usage: series((r) => r.usageScore),
+      ahi: series((r) => r.ahiScore),
+      mask: series((r) => r.maskScore),
+      leak: series((r) => r.leakScore),
     },
-    oldestDate,
-    newestDate,
-    totalDates,
   };
-
-  return allData;
 }

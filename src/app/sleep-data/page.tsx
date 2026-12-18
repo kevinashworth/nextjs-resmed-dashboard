@@ -8,7 +8,7 @@ import { isDemoUser } from "@/lib/demo";
 import { createClient } from "@/lib/supabase/server";
 
 import DataSourceToggle from "./data-source-toggle";
-import { getFromJson, getFromSupabase, toAllData } from "./get-data";
+import { getFromJson, getFromSupabase, toChartSeries } from "./get-data";
 import PageContent from "./page-content";
 
 export default async function Page() {
@@ -26,7 +26,7 @@ export default async function Page() {
   // The demo user, or anyone when DATA_SOURCE_SWITCH is off, always gets Supabase, whatever the cookie says.
   const dataSource = resolveDataSource((await cookies()).get(DATA_SOURCE_COOKIE)?.value, email);
   const records = dataSource === "json" ? await getFromJson() : await getFromSupabase(supabase);
-  const data = toAllData(records);
+  const data = toChartSeries(records);
   const showOwnerName = !isDemoUser(email);
 
   const sourceToggle = canSwitchSource ? <DataSourceToggle dataSource={dataSource} /> : null;
