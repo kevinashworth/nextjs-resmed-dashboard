@@ -203,3 +203,13 @@ Demo mode adds a **Try the demo** button to `/login`. It signs visitors in as a 
 `DEMO_MODE` is read at runtime, not inlined at build time, so turning demo mode on or off needs a server restart, not a rebuild. Turning it off also signs out any demo sessions that are still open: their next request goes to `/login`.
 
 Visitors share the demo account, so the migration `protect_demo_user` stops anyone from changing its password, email or phone. That migration names the account `demo@example.com`, so keep `SUPABASE_DEMO_EMAIL` set to that address. Visitors can still change the demo's sleep records; `npm run db:seed:demo` restores them.
+
+## Data source switch
+
+When `/sleep-data` is open, the owner can switch between **Supabase** and the **JSON** files in `data/monthlySleepRecords` with the **Data Source** toggle in the controls row. That's useful to check the JSON before seeding it, or to compare the two. A **JSON** badge in the heading shows when the JSON is in use.
+
+- Set `DATA_SOURCE_SWITCH=true` to show the toggle. It's server-only and read at runtime, so a change needs a restart, not a rebuild. When it's off, the app always uses Supabase.
+- The choice is stored in an HTTP-only `data-source` cookie, so the server renders the first paint from the right source. The `setDataSource` server action in `src/app/sleep-data/actions.ts` sets it.
+- Login is always required. The JSON holds the owner's real nights, so the demo user never sees the toggle, and the server ignores the cookie for them: the action refuses to set it, and `page.tsx` uses Supabase whatever the cookie says.
+- The JSON is read with `fs`. `outputFileTracingIncludes` in `next.config.ts` bundles the files into the `/sleep-data` function on Vercel.
+- svelte-resmed-dashboard has the same switch, built with a SvelteKit form action.
