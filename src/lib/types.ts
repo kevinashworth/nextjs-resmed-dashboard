@@ -57,3 +57,11 @@ export type SelectedPresets =
   | "thisYear"
   | "allTime"
   | "custom";
+
+// The date range and tab, saved to localStorage (src/lib/storage.ts).
+export type ChartControls = {
+  startDate: string;
+  endDate: string;
+  selectedPreset: SelectedPresets;
+  currentTab: TabNames;
+};
