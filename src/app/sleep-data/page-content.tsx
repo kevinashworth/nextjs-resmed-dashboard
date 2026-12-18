@@ -273,8 +273,13 @@ function PageContent({
             value={useColumnsOverride ? "columns" : "area"}
             onChange={() => toggleColumn()}
           />
-          {sourceToggle}
-          {actions ? <div className="ml-auto">{actions}</div> : null}
+          {/* The data source toggle and sign out sit together at the right end of the row. */}
+          {sourceToggle || actions ? (
+            <div className="ml-auto flex items-center gap-4">
+              {sourceToggle}
+              {actions}
+            </div>
+          ) : null}
         </div>
       </div>
 
