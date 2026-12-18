@@ -87,3 +87,21 @@
     --radius: 0.5rem;
   }
 }
+
+/*
+  ApexCharts makes the chart SVG focusable for its keyboard navigation (arrow keys move between bars). Give it
+  the same thin accent ring as the tabs instead of the browser's default outline, and draw the focused bar's
+  highlight in the accent color at 1px. ApexCharts injects its own CSS at runtime, so these selectors are more
+  specific than its rules rather than relying on order.
+*/
+:root .apexcharts-canvas {
+  --apexcharts-focus-color: var(--color-accent-600);
+}
+:root .apexcharts-canvas svg:focus-visible {
+  outline: 1px solid var(--color-accent-600);
+  outline-offset: 0;
+}
+:root .apexcharts-canvas .apexcharts-keyboard-focused,
+:root .apexcharts-canvas .apexcharts-keyboard-focus-ring {
+  stroke-width: 1;
+}

@@ -323,24 +323,26 @@ function PageContent({
                     </TabsTrigger>
                   </TabsList>
                 </div>
+                {/* tabIndex -1: the ApexCharts SVG is focusable itself (arrow keys move between bars), so Tab goes
+                    from the tabs straight to the chart instead of stopping on the panel first. */}
                 {!height || !width ? null : (
                   <>
-                    <TabsContent value="hours" className="relative">
+                    <TabsContent value="hours" className="relative" tabIndex={-1}>
                       {renderTabChart("hours", height, width)}
                     </TabsContent>
-                    <TabsContent value="leak" className="relative">
+                    <TabsContent value="leak" className="relative" tabIndex={-1}>
                       {renderTabChart("leak", height, width)}
                     </TabsContent>
-                    <TabsContent value="events" className="relative">
+                    <TabsContent value="events" className="relative" tabIndex={-1}>
                       {renderTabChart("events", height, width)}
                     </TabsContent>
-                    <TabsContent value="mask" className="relative">
+                    <TabsContent value="mask" className="relative" tabIndex={-1}>
                       {renderTabChart("mask", height, width)}
                     </TabsContent>
-                    <TabsContent value="score" className="relative">
+                    <TabsContent value="score" className="relative" tabIndex={-1}>
                       {renderTabChart("score", height, width)}
                     </TabsContent>
-                    <TabsContent value="scoreBreakdown" className="relative">
+                    <TabsContent value="scoreBreakdown" className="relative" tabIndex={-1}>
                       {renderTabChart("scoreBreakdown", height, width)}
                     </TabsContent>
                   </>

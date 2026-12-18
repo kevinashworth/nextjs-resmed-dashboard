@@ -37,7 +37,15 @@ TabsTrigger.displayName = TabsPrimitive.Trigger.displayName;
 const TabsContent = React.forwardRef<
   React.ComponentRef<typeof TabsPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
->(({ className, ...props }, ref) => <TabsPrimitive.Content ref={ref} className={cn("mt-2", className)} {...props} />);
+>(({ className, ...props }, ref) => (
+  // Radix makes the panel focusable (tabIndex 0), as the ARIA tabs pattern does when a panel has nothing else
+  // to focus. It wraps the whole chart, so give it a thin ring instead of the browser's default outline.
+  <TabsPrimitive.Content
+    ref={ref}
+    className={cn("mt-2 focus-visible:ring-1 focus-visible:ring-accent-600/60 focus-visible:outline-none", className)}
+    {...props}
+  />
+));
 TabsContent.displayName = TabsPrimitive.Content.displayName;
 
 export { Tabs, TabsList, TabsTrigger, TabsContent };
