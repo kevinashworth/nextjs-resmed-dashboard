@@ -7,8 +7,6 @@ import type { ApexFormatterOpts, ApexOptions, PointAnnotations, YAxisAnnotations
 
 import type { ChartDataPoint, TabNames } from "@/lib/types";
 
-export const LONG_RANGE_THRESHOLD = 365; // days; at or above this range, the chart defaults to area charts
-
 // Annotation text and lines, in Tailwind's gray-400 like the Svelte app's.
 const ANNOTATION_GRAY = "#99a1af";
 

@@ -10,11 +10,12 @@ import { AutoSizer } from "react-virtualized-auto-sizer";
 import SegmentedToggle from "@/components/SegmentedToggle";
 import Select from "@/components/Select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { LONG_RANGE_THRESHOLD } from "@/lib/constants";
 import { presetRange } from "@/lib/date-range";
 import { movingAverage } from "@/lib/moving-average";
 import { getChartControls, saveChartControls } from "@/lib/storage";
 
-import { LONG_RANGE_THRESHOLD, chartOptions, movingAverageMarker, series } from "./chart-constants";
+import { chartOptions, movingAverageMarker, series } from "./chart-constants";
 import MyTabTriggerTitle from "./my-tab-trigger-title";
 
 import type { ApexOptions } from "apexcharts";
