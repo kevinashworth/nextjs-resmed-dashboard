@@ -1,6 +1,6 @@
 import type { TChartData } from "@/lib/data-types";
 
-// Optimized moving average using sliding window - O(n) instead of O(n²)
+// Trailing moving average with a sliding window, in O(n). The first windowSize - 1 points average what's available.
 export const movingAverage = (data: TChartData[], windowSize: number) => {
   if (data.length === 0) return [];
 

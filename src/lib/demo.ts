@@ -1,6 +1,4 @@
-// Demo mode adds a "Try the demo" button to /login that signs in as a shared demo user.
-// Set DEMO_MODE=true with SUPABASE_DEMO_EMAIL and SUPABASE_DEMO_PASSWORD. These are server-only:
-// none start with NEXT_PUBLIC_, so they never reach the browser.
+// Demo mode: see DEVELOPMENT.md → Demo mode.
 export function isDemoMode() {
   return process.env.DEMO_MODE === "true";
 }
