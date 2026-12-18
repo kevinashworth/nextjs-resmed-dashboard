@@ -2,11 +2,26 @@
 
 import { chartColors } from "@/lib/colors";
 
-import type { ApexFormatterOpts, ApexOptions } from "apexcharts";
+import type { ApexFormatterOpts, ApexOptions, YAxisAnnotations } from "apexcharts";
 
 import type { ChartDataPoint, TabNames } from "@/lib/types";
 
 export const LONG_RANGE_THRESHOLD = 365; // days; at or above this range, the chart defaults to area charts
+
+// Annotation text and lines, in Tailwind's gray-400 like the Svelte app's.
+const ANNOTATION_GRAY = "#99a1af";
+
+// A mask leak above 24 L/min is large, so the Mask Seal chart draws a line there, as the Svelte app does.
+const leakThreshold: YAxisAnnotations = {
+  y: 24,
+  borderColor: ANNOTATION_GRAY,
+  strokeDashArray: 0,
+  label: {
+    text: "Threshold 24 L/min",
+    borderWidth: 0,
+    style: { background: "transparent", color: ANNOTATION_GRAY, fontSize: "12px" },
+  },
+};
 
 // https://stackoverflow.com/a/35970186/7082724
 function invertColor(hex: string) {
@@ -259,6 +274,7 @@ function getChartOptions(tab: TabNames): ApexOptions {
       ...base.chart,
       id: chartIds[tab],
     },
+    ...(tab === "leak" ? { annotations: { yaxis: [leakThreshold] } } : {}),
   };
 }
 
