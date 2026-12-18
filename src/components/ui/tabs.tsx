@@ -24,6 +24,9 @@ const TabsTrigger = React.forwardRef<
     ref={ref}
     className={cn(
       "inline-block border-b-2 border-gray-50 p-4 text-center text-sm font-medium hover:border-gray-200 disabled:cursor-not-allowed",
+      // Keyboard focus: a 2px outline just inside the edge, over the bottom border. Accent unless the trigger sets
+      // its own outline color (the sleep-data tabs use their tab color); cn() lets the later color win.
+      "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-600",
       className,
     )}
     {...props}
