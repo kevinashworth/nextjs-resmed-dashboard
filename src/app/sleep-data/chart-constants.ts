@@ -2,7 +2,7 @@
 
 import { chartColors } from "@/lib/colors";
 
-import type { ApexFormatterOpts, ApexOptions, YAxisAnnotations } from "apexcharts";
+import type { ApexFormatterOpts, ApexOptions, PointAnnotations, YAxisAnnotations } from "apexcharts";
 
 import type { ChartDataPoint, TabNames } from "@/lib/types";
 
@@ -235,6 +235,21 @@ export const options: ApexOptions = {
     },
   },
 };
+
+// A dot and a "Moving Average" label on the last moving-average point, in the line's color, as the Svelte app has.
+export function movingAverageMarker(point: ChartDataPoint, color: string): PointAnnotations {
+  return {
+    x: point.x,
+    y: point.y,
+    marker: { size: 3, fillColor: color, strokeColor: color, strokeWidth: 0 },
+    label: {
+      text: "Moving Average",
+      textAnchor: "end",
+      borderWidth: 0,
+      style: { background: "transparent", color, fontSize: "12px" },
+    },
+  };
+}
 
 function getChartOptions(tab: TabNames): ApexOptions {
   // For the score breakdown we reuse the 'score' y-axis but enable stacked bars and legend

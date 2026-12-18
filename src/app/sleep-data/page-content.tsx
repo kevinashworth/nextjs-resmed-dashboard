@@ -14,7 +14,7 @@ import { presetRange } from "@/lib/date-range";
 import { movingAverage } from "@/lib/moving-average";
 import { getChartControls, saveChartControls } from "@/lib/storage";
 
-import { LONG_RANGE_THRESHOLD, chartOptions, series } from "./chart-constants";
+import { LONG_RANGE_THRESHOLD, chartOptions, movingAverageMarker, series } from "./chart-constants";
 import MyTabTriggerTitle from "./my-tab-trigger-title";
 
 import type { ApexOptions } from "apexcharts";
@@ -137,28 +137,6 @@ function PageContent({
     };
   }, [data, startTs, endTs]);
 
-  const dynamicChartOptions: Record<TabNames, ApexOptions> = useMemo(() => {
-    const getOpts = (key: TabNames): ApexOptions => {
-      const opts = chartOptions[key];
-      if (key === "scoreBreakdown") {
-        return {
-          ...opts,
-          chart: { ...opts.chart, stackOnlyBar: false },
-        };
-      }
-      return opts;
-    };
-
-    return {
-      hours: getOpts("hours"),
-      leak: getOpts("leak"),
-      events: getOpts("events"),
-      mask: getOpts("mask"),
-      score: getOpts("score"),
-      scoreBreakdown: getOpts("scoreBreakdown"),
-    };
-  }, []);
-
   const chartSeries = useMemo(() => {
     const typeFor = (tab: TabNames) => {
       if (useColumnsOverride && tab === currentTab) return "column";
@@ -197,6 +175,33 @@ function PageContent({
       ],
     };
   }, [filteredData, useColumnsOverride, currentTab]);
+
+  // Each chart's options, plus a marker on the last moving-average point, as the Svelte app has. The moving
+  // average is the last series of every chart.
+  const dynamicChartOptions: Record<TabNames, ApexOptions> = useMemo(() => {
+    const getOpts = (key: TabNames): ApexOptions => {
+      const opts = chartOptions[key];
+      const movingAverageSeries = chartSeries[key].at(-1);
+      const lastPoint = movingAverageSeries?.data.at(-1);
+      return {
+        ...opts,
+        ...(key === "scoreBreakdown" ? { chart: { ...opts.chart, stackOnlyBar: false } } : {}),
+        annotations: {
+          ...opts.annotations,
+          points: lastPoint && movingAverageSeries ? [movingAverageMarker(lastPoint, movingAverageSeries.color)] : [],
+        },
+      };
+    };
+
+    return {
+      hours: getOpts("hours"),
+      leak: getOpts("leak"),
+      events: getOpts("events"),
+      mask: getOpts("mask"),
+      score: getOpts("score"),
+      scoreBreakdown: getOpts("scoreBreakdown"),
+    };
+  }, [chartSeries]);
 
   function handlePresetChange(event: ChangeEvent<HTMLSelectElement>) {
     const nextPreset = event.target.value as SelectedPresets;
