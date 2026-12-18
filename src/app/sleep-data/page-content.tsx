@@ -25,6 +25,12 @@ const INITIAL_STARTDATE_DAYS_AGO = 90; // 30, 60, 90, 180, 365
 const INITIAL_SELECTED_PRESET = ("last" + INITIAL_STARTDATE_DAYS_AGO) as SelectedPresets;
 const INITIAL_TAB: TabNames = "score";
 
+// A shadow at rest and, on focus, the accent ring SegmentedToggle uses. It's focus:, not focus-visible:, because
+// Safari focuses the month/day/year fields inside a date input and then doesn't match :focus-visible on the input.
+// Browsers treat every focus of a date input as keyboard focus anyway, so the ring shows on click elsewhere too.
+const dateInputClass =
+  "rounded border-gray-300 text-sm shadow-sm focus:shadow-none focus:ring-2 focus:ring-accent-600 focus:ring-offset-2 focus:outline-none";
+
 // Keeps a YYYY-MM-DD date within [min, max]. ISO dates compare correctly as strings.
 const clampDate = (date: string, min: string, max: string) => (date < min ? min : date > max ? max : date);
 
@@ -236,7 +242,7 @@ function PageContent({
               type="date"
               id="start-date"
               autoComplete="off"
-              className="rounded border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
+              className={dateInputClass}
               value={startDate}
               onChange={handleStartDateChange}
               min={data.oldestDate}
@@ -251,7 +257,7 @@ function PageContent({
               type="date"
               id="end-date"
               autoComplete="off"
-              className="rounded border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
+              className={dateInputClass}
               value={endDate}
               onChange={handleEndDateChange}
               min={data.oldestDate}
