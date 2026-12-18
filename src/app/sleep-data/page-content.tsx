@@ -25,6 +25,12 @@ const INITIAL_STARTDATE_DAYS_AGO = 90; // 30, 60, 90, 180, 365
 const INITIAL_SELECTED_PRESET = ("last" + INITIAL_STARTDATE_DAYS_AGO) as SelectedPresets;
 const INITIAL_TAB: TabNames = "score";
 
+// A shadow at rest and, on focus, the accent ring SegmentedToggle uses. It's focus:, not focus-visible:, because
+// Safari focuses the month/day/year fields inside a date input and then doesn't match :focus-visible on the input.
+// Browsers treat every focus of a date input as keyboard focus anyway, so the ring shows on click elsewhere too.
+const dateInputClass =
+  "rounded border-gray-300 text-sm shadow-sm focus:shadow-none focus:ring-2 focus:ring-accent-600 focus:ring-offset-2 focus:outline-none";
+
 // Keeps a YYYY-MM-DD date within [min, max]. ISO dates compare correctly as strings.
 const clampDate = (date: string, min: string, max: string) => (date < min ? min : date > max ? max : date);
 
@@ -236,7 +242,7 @@ function PageContent({
               type="date"
               id="start-date"
               autoComplete="off"
-              className="rounded border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
+              className={dateInputClass}
               value={startDate}
               onChange={handleStartDateChange}
               min={data.oldestDate}
@@ -251,7 +257,7 @@ function PageContent({
               type="date"
               id="end-date"
               autoComplete="off"
-              className="rounded border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
+              className={dateInputClass}
               value={endDate}
               onChange={handleEndDateChange}
               min={data.oldestDate}
@@ -267,8 +273,13 @@ function PageContent({
             value={useColumnsOverride ? "columns" : "area"}
             onChange={() => toggleColumn()}
           />
-          {sourceToggle}
-          {actions ? <div className="ml-auto">{actions}</div> : null}
+          {/* The data source toggle and sign out sit together at the right end of the row. */}
+          {sourceToggle || actions ? (
+            <div className="ml-auto flex items-center gap-4">
+              {sourceToggle}
+              {actions}
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -287,60 +298,62 @@ function PageContent({
                   <TabsList>
                     <TabsTrigger
                       value="hours"
-                      className="rounded-none transition-transform duration-100 hover:rounded-t-2xl hover:border-gray-300 hover:bg-gray-50/50 active:scale-90 active:bg-gray-100/50 data-[state=active]:border-b-2 data-[state=active]:border-hours/80 data-[state=active]:p-4"
+                      className="rounded-t-2xl transition-transform duration-100 hover:border-gray-300 hover:bg-gray-50/50 focus-visible:outline-hours active:scale-90 active:bg-gray-100/50 data-[state=active]:border-b-2 data-[state=active]:border-hours/80 data-[state=active]:p-4"
                     >
                       <MyTabTriggerTitle name="hours" title="Usage Hours" />
                     </TabsTrigger>
                     <TabsTrigger
                       value="leak"
-                      className="rounded-none transition-transform duration-100 hover:rounded-t-2xl hover:border-gray-300 hover:bg-gray-50/50 active:scale-90 active:bg-gray-100/50 data-[state=active]:border-b-2 data-[state=active]:border-leak/80 data-[state=active]:p-4"
+                      className="rounded-t-2xl transition-transform duration-100 hover:border-gray-300 hover:bg-gray-50/50 focus-visible:outline-leak active:scale-90 active:bg-gray-100/50 data-[state=active]:border-b-2 data-[state=active]:border-leak/80 data-[state=active]:p-4"
                     >
                       <MyTabTriggerTitle name="leak" title="Mask Seal" />
                     </TabsTrigger>
                     <TabsTrigger
                       value="events"
-                      className="rounded-none transition-transform duration-100 hover:rounded-t-2xl hover:border-gray-300 hover:bg-gray-50/50 active:scale-90 active:bg-gray-100/50 data-[state=active]:border-b-2 data-[state=active]:border-events/80 data-[state=active]:p-4"
+                      className="rounded-t-2xl transition-transform duration-100 hover:border-gray-300 hover:bg-gray-50/50 focus-visible:outline-events active:scale-90 active:bg-gray-100/50 data-[state=active]:border-b-2 data-[state=active]:border-events/80 data-[state=active]:p-4"
                     >
                       <MyTabTriggerTitle name="events" title="Events" />
                     </TabsTrigger>
                     <TabsTrigger
                       value="mask"
-                      className="rounded-none transition-transform duration-100 hover:rounded-t-2xl hover:border-gray-300 hover:bg-gray-50/50 active:scale-90 active:bg-gray-100/50 data-[state=active]:border-b-2 data-[state=active]:border-mask/80 data-[state=active]:p-4"
+                      className="rounded-t-2xl transition-transform duration-100 hover:border-gray-300 hover:bg-gray-50/50 focus-visible:outline-mask active:scale-90 active:bg-gray-100/50 data-[state=active]:border-b-2 data-[state=active]:border-mask/80 data-[state=active]:p-4"
                     >
                       <MyTabTriggerTitle name="mask" title="Mask On/Off" />
                     </TabsTrigger>
                     <TabsTrigger
                       value="score"
-                      className="rounded-none transition-transform duration-100 hover:rounded-t-2xl hover:border-gray-300 hover:bg-gray-50/50 active:scale-90 active:bg-gray-100/50 data-[state=active]:border-b-2 data-[state=active]:border-score/80 data-[state=active]:p-4"
+                      className="rounded-t-2xl transition-transform duration-100 hover:border-gray-300 hover:bg-gray-50/50 focus-visible:outline-score active:scale-90 active:bg-gray-100/50 data-[state=active]:border-b-2 data-[state=active]:border-score/80 data-[state=active]:p-4"
                     >
                       <MyTabTriggerTitle name="score" title="myAir Score" />
                     </TabsTrigger>
                     <TabsTrigger
                       value="scoreBreakdown"
-                      className="rounded-none transition-transform duration-100 hover:rounded-t-2xl hover:border-gray-300 hover:bg-gray-50/50 active:scale-90 active:bg-gray-100/50 data-[state=active]:border-b-2 data-[state=active]:border-score/80 data-[state=active]:p-4"
+                      className="rounded-t-2xl transition-transform duration-100 hover:border-gray-300 hover:bg-gray-50/50 focus-visible:outline-score active:scale-90 active:bg-gray-100/50 data-[state=active]:border-b-2 data-[state=active]:border-score/80 data-[state=active]:p-4"
                     >
                       <MyTabTriggerTitle name="scoreBreakdown" title="(Breakdown)" />
                     </TabsTrigger>
                   </TabsList>
                 </div>
+                {/* tabIndex -1: the ApexCharts SVG is focusable itself (arrow keys move between bars), so Tab goes
+                    from the tabs straight to the chart instead of stopping on the panel first. */}
                 {!height || !width ? null : (
                   <>
-                    <TabsContent value="hours" className="relative">
+                    <TabsContent value="hours" className="relative" tabIndex={-1}>
                       {renderTabChart("hours", height, width)}
                     </TabsContent>
-                    <TabsContent value="leak" className="relative">
+                    <TabsContent value="leak" className="relative" tabIndex={-1}>
                       {renderTabChart("leak", height, width)}
                     </TabsContent>
-                    <TabsContent value="events" className="relative">
+                    <TabsContent value="events" className="relative" tabIndex={-1}>
                       {renderTabChart("events", height, width)}
                     </TabsContent>
-                    <TabsContent value="mask" className="relative">
+                    <TabsContent value="mask" className="relative" tabIndex={-1}>
                       {renderTabChart("mask", height, width)}
                     </TabsContent>
-                    <TabsContent value="score" className="relative">
+                    <TabsContent value="score" className="relative" tabIndex={-1}>
                       {renderTabChart("score", height, width)}
                     </TabsContent>
-                    <TabsContent value="scoreBreakdown" className="relative">
+                    <TabsContent value="scoreBreakdown" className="relative" tabIndex={-1}>
                       {renderTabChart("scoreBreakdown", height, width)}
                     </TabsContent>
                   </>

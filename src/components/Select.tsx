@@ -3,7 +3,7 @@
 import clsx from "clsx";
 
 const baseInputStyles =
-  "rounded border-gray-300 bg-white text-sm text-black shadow-sm focus:border-blue-500 focus:ring-blue-500";
+  "rounded border-gray-300 bg-white text-sm text-black shadow-sm focus:ring-0 focus-visible:shadow-none focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 focus-visible:outline-none";
 const baseLabelStyles = "text-sm font-semibold whitespace-nowrap text-accent-600";
 
 interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
