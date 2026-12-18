@@ -196,10 +196,10 @@ Use `npm run chromatic` only when you intentionally want to publish from your lo
 
 Demo mode adds a **Try the demo** button to `/login`. It signs visitors in as a shared demo user, which has its own copy of 730 recent nights. Row Level Security keeps the demo user away from the owner's data.
 
-1. In the `resmed-local` Environment, set `DEMO_MODE=true`, `SUPABASE_DEMO_EMAIL` and `SUPABASE_DEMO_PASSWORD`. These are server-only. For the hosted app, set them in the Vercel project's env vars.
+1. In the `resmed-local` Environment, set `DEMO_MODE=true`, `SUPABASE_DEMO_EMAIL` and `SUPABASE_DEMO_PASSWORD`. None of them starts with `NEXT_PUBLIC_`, so they stay on the server and never reach the browser. For the hosted app, set them in the Vercel project's env vars.
 2. Create the demo user in Studio under **Authentication → Users → Add user**, using that email and password. `npx supabase db reset` deletes all users, so repeat this after every reset.
 3. Run `npm run db:seed:demo` to load the demo data. Run it again at any time to restore the data.
 
-The login page reads `DEMO_MODE` on each request, so turning demo mode on or off only needs a server restart, not a rebuild.
+`DEMO_MODE` is read at runtime, not inlined at build time, so turning demo mode on or off needs a server restart, not a rebuild. Turning it off also signs out any demo sessions that are still open: their next request goes to `/login`.
 
 Visitors share the demo account, so the migration `protect_demo_user` stops anyone from changing its password, email or phone. That migration names the account `demo@example.com`, so keep `SUPABASE_DEMO_EMAIL` set to that address. Visitors can still change the demo's sleep records; `npm run db:seed:demo` restores them.
