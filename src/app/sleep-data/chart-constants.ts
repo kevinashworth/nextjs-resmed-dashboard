@@ -20,7 +20,12 @@ const leakThreshold: YAxisAnnotations = {
   label: {
     text: "Threshold 24 L/min",
     borderWidth: 0,
-    style: { background: "transparent", color: ANNOTATION_GRAY, fontSize: "12px" },
+    style: {
+      background: "transparent",
+      color: ANNOTATION_GRAY,
+      fontSize: "12px",
+      fontWeight: "bold",
+    },
   },
 };
 
@@ -215,7 +220,12 @@ export function movingAverageMarker(point: ChartDataPoint, color: string): Point
       text: "Moving Average",
       textAnchor: "end",
       borderWidth: 0,
-      style: { background: "transparent", color, fontSize: "12px" },
+      style: {
+        background: "transparent",
+        color,
+        fontSize: "12px",
+        fontWeight: "bold",
+      },
     },
   };
 }
